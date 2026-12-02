@@ -24,8 +24,6 @@ internal sealed class AddFriendCommandHandler : IRequestHandler<AddFriendCommand
         if (string.IsNullOrEmpty(command.model.FriendId) || string.IsNullOrEmpty(command.model.FriendName) || string.IsNullOrEmpty(command.model.FriendLastName))
             return Result.Fail("Friend Id,Name, or Lastname cannot be null.");
 
-        if (!string.IsNullOrEmpty(command.model.FriendProfilePicUrl)) if (command.model.FriendProfilePicUrl == "null") command.model.FriendProfilePicUrl = null;
-
         using var transaction = await _context.Database.BeginTransactionAsync();
 
         try
