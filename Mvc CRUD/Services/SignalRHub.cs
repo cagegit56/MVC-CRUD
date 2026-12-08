@@ -1,45 +1,48 @@
 ﻿using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.Caching.Memory;
 using System.Collections.Concurrent;
 namespace Mvc_CRUD.Services;
 
 public class SignalRHub : Hub
 {
     private static readonly ConcurrentDictionary<string, string> _connections = new();
-    private readonly ICurrentUserProfile _currentUser;
+    private ICurrentUserProfile _currentUser;
+    private readonly ILiveChatService _liveChatStatus;
 
-    public SignalRHub(ICurrentUserProfile currentUser)
+    public SignalRHub(ICurrentUserProfile currentUser, ILiveChatService liveChatStatus)
     {
         _currentUser = currentUser ?? throw new ArgumentNullException(nameof(currentUser));
+        _liveChatStatus = liveChatStatus ?? throw new ArgumentNullException(nameof(liveChatStatus));
     }
 
     public override async Task OnConnectedAsync()
     {
-        var username = Context.User?.FindFirst("preferred_username")?.Value ?? Context.User?.Identity?.Name;
-        if (!string.IsNullOrEmpty(username))
-        {
-            _connections[username] = Context.ConnectionId;
-        }
+        _connections[_currentUser.UserName!] = Context.ConnectionId;
         await base.OnConnectedAsync();
     }
 
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
-        var username = Context.User?.FindFirst("preferred_username")?.Value ?? Context.User?.Identity?.Name;
-        if (!string.IsNullOrEmpty(username))
-        {
-            _connections.TryRemove(username, out _);
-        }
+        _connections.TryRemove(_currentUser.UserName!, out _);
         await base.OnDisconnectedAsync(exception);
     }
 
+    public async Task IsTypingMessage(string toUser)
+    {
+        if (_connections.TryGetValue(toUser, out var connectionId))
+            await Clients.Client(connectionId).SendAsync("TypingMessage", _currentUser.UserId);
+    }
+
+    public void LiveChat() => _liveChatStatus.SetLiveChat(_currentUser.UserId!);
+
+    public void RemoveLiveChat() => _liveChatStatus.RemoveLiveChat(_currentUser.UserId!);
+
     public async Task SendPrivateMessage(string toUser, string message, string userId)
     {
-        var fromUser = Context.User?.FindFirst("preferred_username")?.Value ?? Context.User?.Identity?.Name;
-
         if (_connections.TryGetValue(toUser, out var connectionId))
         {
-            await Clients.Client(connectionId).SendAsync("ReceiveMessage", fromUser, message, _currentUser.UserId, _currentUser.ProfilePicUrl);
-            await Clients.Caller.SendAsync("MessageConfirmation", userId);
+            await Clients.Client(connectionId).SendAsync("ReceiveMessage", _currentUser.UserName, message, _currentUser.UserId, _currentUser.ProfilePicUrl, _currentUser.LastName);
+            await Clients.Caller.SendAsync("MessageConfirmation", userId, _liveChatStatus.GetLiveChat(userId));
         }
     }
     public async Task SendGroupMessage(string user, string message)

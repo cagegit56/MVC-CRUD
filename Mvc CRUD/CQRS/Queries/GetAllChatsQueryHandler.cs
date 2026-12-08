@@ -35,20 +35,19 @@ internal sealed class GetAllChatsQueryHandler : IRequestHandler<GetAllChatsQuery
 
             if (res.Any())
             {
-                await _context.Chats.Where(x => x.UserId == request.userId && x.ToUserId == _currentUser.UserId)
-                      .ExecuteUpdateAsync(p => p.SetProperty(v => v.Seen, true).SetProperty(y => y.UnreadMsgCount, 0));
+                await _context.Chats
+                    .Where(x => (x.UserId == request.userId && x.ToUserId == _currentUser.UserId) && !x.Seen)
+                    .ExecuteUpdateAsync(p => p.SetProperty(v => v.Seen, true).SetProperty(y => y.UnreadMsgCount, 0));
 
-                var deletedChat = res.Where(x => x.IsDeleted);
+                var deletedChat = res.FirstOrDefault(x => x.IsDeleted);
                 if (deletedChat != null)
-                {
-                    res = res.Where(x => !x.IsDeleted).ToList();
                     res.Add(new Chat() { Message = "DeletedChat", SentOn = new DateTime(2020, 02, 20, 20, 20, 20) });
-                }
             }
             else {
                 res.Add(new Chat() { Message = "NewChat" });
             }
 
+            request.pgFilter.PageSize = 20;
             var paginatedRes = _pagination.PaginateAndMap<Chat, ChatsDto>(res, request.pgFilter, cancellationToken);
             paginatedRes.Data = paginatedRes.Data.OrderBy(x => x.SentOn).ToList();
             return paginatedRes;

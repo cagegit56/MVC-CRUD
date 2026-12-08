@@ -23,10 +23,8 @@ export const friendRequestApi = {
     },
 
     acceptFriendRequest: async (userid, username, lastname, picture) => {
-        const fd = new FormData();
-        fd.append("FriendProfilePicUrl", null);
-        if (picture !== null && picture !== undefined) fd.append("middleName", picture);
-        const res = await request.post(`/AcceptRequest?FriendId=${encodeURIComponent(userid)}&FriendName=${encodeURIComponent(username)}&FriendLastName=${encodeURIComponent(lastname)}&${fd}`);
+        const picUrl = picture != "null" ? encodeURIComponent(picture) : "";
+        const res = await request.post(`/AcceptRequest?FriendId=${encodeURIComponent(userid)}&FriendName=${encodeURIComponent(username)}&FriendLastName=${encodeURIComponent(lastname)}&FriendProfilePicUrl=${picUrl}`);
         return res.data;
     },
 

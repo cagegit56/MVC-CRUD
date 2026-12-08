@@ -30,6 +30,7 @@ internal sealed class GetCommentsQueryHandler : IRequestHandler<GetCommentsQuery
                    Id = x.Id,
                    UserName = x.UserName,
                    LastName = x.LastName,
+                   UserId = x.UserId,
                    UserImageUrl = x.UserImageUrl,
                    Message = x.Message,
                    PostId = x.PostId,

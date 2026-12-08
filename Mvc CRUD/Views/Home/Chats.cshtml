@@ -54,26 +54,47 @@
                                         <h6 class="mb-1 text-truncate" style="max-width: 70%;" data-action="DisplayChat" data-userid="@contact.UserId" data-contactname="@contact.UserName" data-lastname="@contact.LastName" data-picture="@contact.ProfilePicUrl">
                                             @(char.ToUpper(contact.UserName[0]) + contact.UserName.Substring(1)) @(char.ToUpper(contact.LastName[0]) + contact.LastName.Substring(1))
                                         </h6>
-                                        @if (contact.UnreadMsgCount > 0 && contact.Sender != "CurrentUser")
-                                        {
-                                            <div id="unreadMsgIcon-@contact.UserId" class="avatar rounded-circle bg-primary text-white small align-items-center justify-content-center flex-shrink-0" style="width: 17px; height: 17px;">@contact.UnreadMsgCount</div>
-                                        }
-                                        <div id="unreadMsgXIcon-@contact.UserId" class="avatar rounded-circle d-none bg-primary text-white small align-items-center justify-content-center flex-shrink-0" style="width: 17px; height: 17px;">0</div>
+                                        <div class="d-flex" id="messageInfo-@contact.UserId">
+                                            @if (contact.UnreadMsgCount > 0 && contact.Sender != "CurrentUser")
+                                            {
+                                                if(contact.UnreadMsgCount > 99)
+                                                {
+                                                    if (contact.UnreadMsgCount >= 1000 && contact.UnreadMsgCount < 10000)
+                                                    {
+                                                        <button id="unreadMsgIcon-@contact.UserId" class="avatar btn btn-primary btn-sm rounded-pill flex-shrink-0 py-0">1k+</button>
+                                                    }
+                                                    else if(contact.UnreadMsgCount >= 10000)
+                                                    {
+                                                        <button id="unreadMsgIcon-@contact.UserId" class="avatar btn btn-primary btn-sm rounded-pill flex-shrink-0 py-0">10k+</button>
+                                                    }
+                                                    else
+                                                    {
+                                                        <button id="unreadMsgIcon-@contact.UserId" class="avatar btn btn-primary btn-sm rounded-pill flex-shrink-0 py-0">@contact.UnreadMsgCount</button>
+                                                    }                                                
+                                                }
+                                                else
+                                                {
+                                                    <div id="unreadMsgIcon-@contact.UserId" class="avatar rounded-circle bg-primary text-white small align-items-center justify-content-center flex-shrink-0" style="width: 17px; height: 17px;">@contact.UnreadMsgCount</div>
+                                                }                                            
+                                            }
+                                            else
+                                            {
+                                                <small class="text-muted flex-shrink-0 chatTime" id="contactMsgTime-@contact.UserId" data-time="@contact.SentOn" data-action="DisplayChat" data-userid="@contact.UserId" data-contactname="@contact.UserName" data-lastname="@contact.LastName" data-picture="@contact.ProfilePicUrl" style="white-space: nowrap; margin-left: 8px;"></small>
+                                            }
+                                        </div>
                                     </div>
-                                    <div class="d-flex justify-content-between">
-                                        <span class="mb-0 text-truncate text-muted small" id="message-@contact.UserId" data-action="DisplayChat" data-userid="@contact.UserId" data-contactname="@contact.UserName" data-lastname="@contact.LastName" data-picture="@contact.ProfilePicUrl">
+                                    <div class="d-flex justify-content-between" id="message-@contact.UserId">
+                                        <span class="mb-0 text-truncate text-muted small" data-action="DisplayChat" data-userid="@contact.UserId" data-contactname="@contact.UserName" data-lastname="@contact.LastName" data-picture="@contact.ProfilePicUrl">
                                             @contact.Message
                                         </span>
                                         @if (contact.Sender == "CurrentUser" && contact.Message != $"You are now Friends with {char.ToUpper(contact.UserName[0]) + contact.UserName.Substring(1)} Send a Message to Start a Chat.")
                                         {
                                             <i class="bi bi-check-all @(contact.Seen ? "text-primary" : "text-success")" id="contactMsgCheckIcon-@contact.UserId" data-action="DisplayChat" data-userid="@contact.UserId" data-contactname="@contact.UserName" data-lastname="@contact.LastName" data-picture="@contact.ProfilePicUrl"></i>
                                         }
-                                        else
+                                        else if (contact.UnreadMsgCount > 0 && contact.Sender != "CurrentUser")
                                         {
                                             <small class="text-muted flex-shrink-0 chatTime" id="contactMsgTime-@contact.UserId" data-time="@contact.SentOn" data-action="DisplayChat" data-userid="@contact.UserId" data-contactname="@contact.UserName" data-lastname="@contact.LastName" data-picture="@contact.ProfilePicUrl" style="white-space: nowrap; margin-left: 8px;"></small>
                                         }
-                                        <small class="text-muted flex-shrink-0 chatTime d-none" id="newContactTime-@contact.UserId" data-time="@contact.SentOn" data-action="DisplayChat" data-userid="@contact.UserId" data-contactname="@contact.UserName" data-lastname="@contact.LastName" data-picture="@contact.ProfilePicUrl" style="white-space: nowrap; margin-left: 8px;"></small>
-                                        <i class="bi bi-check text-success d-none" id="newContactCheckIcon-@contact.UserId" data-action="DisplayChat" data-userid="@contact.UserId" data-contactname="@contact.UserName" data-lastname="@contact.LastName" data-picture="@contact.ProfilePicUrl"></i>
                                     </div>
                                 </div>
                             </div>
@@ -91,9 +112,9 @@
             <div id="chatHeader" class="p-1 border-bottom d-flex bg-white align-items-center">                
                 @if (!string.IsNullOrEmpty(Model.ProfilePicUrl))
                 {
-                    <img src="@Model.ProfilePicUrl" class="rounded-circle me-2 border border-2 border-success clickable" data-action="Test" style="width: 55px; height: 55px; object-fit: cover;" />
+                    <img src="@Model.ProfilePicUrl" class="rounded-circle me-2 border border-2 border-success clickable" style="width: 55px; height: 55px; object-fit: cover;" />
                 }else {
-                    <div class="me-2 avatar-lg rounded-circle bg-primary border border-2 border-success text-white d-flex align-items-center justify-content-center" style="width: 55px;height: 55px;">
+                    <div class="me-2 avatar-lg rounded-circle bg-primary border border-2 border-success text-white d-flex align-items-center justify-content-center clickable" style="width: 55px;height: 55px;">
                         @(!string.IsNullOrEmpty(Model.UserName) ? Model.UserName.Substring(0, 1).ToUpper() : "?")
                     </div>
                 }              
@@ -113,518 +134,8 @@
 </div>
 
 <script>
-    const data =  @Html.Raw(Json.Serialize(Model.Data))    
-    console.log("data", data);
-
-    const currentUserName = "@Model.UserName";
-    const currentUserProfilePic = "@Model.ProfilePicUrl";
-    
-    let activeChat = "";
-    let randomNumber = 1;
-
-    document.addEventListener("DOMContentLoaded", function () {
-
-        document.querySelectorAll(".chatTime").forEach(e => {
-            const unformattedDate = e.dataset.time; 
-            const date = DateProcessing(unformattedDate);
-            e.innerHTML = date;
-        })
-
-    });
-
-    toastr.options = {
-        "closeButton": true,
-        "positionClass": "toast-top-right",
-        "timeOut": "500"
-    };
-
-    const clickEventListenerMethods = 
-    {
-        async DisplayChat(e)
-        {
-            if (window.innerWidth <= 768)
-            {
-                document.getElementById('chatPane').classList.remove('d-none');
-                document.getElementById('contactsPane').classList.add('d-none');
-            }
-
-            try
-            {
-                const userId = e.target.dataset.userid;
-                const contactName = e.target.dataset.contactname;
-                const contactLastName = e.target.dataset.lastname;
-                const profilePic = e.target.dataset.picture;
-
-                let displayMsg = document.getElementById("messagesContainer");
-                displayMsg.innerHTML = "";
-
-                const dispayProfile = document.getElementById("chatHeader");
-                dispayProfile.innerHTML = "";
-                dispayProfile.innerHTML = `${profilePic ? `<img src="${profilePic}" class="rounded-circle me-2 border border-2 border-success clickable" data-action="ViewContactProfile" data-id="${userId}" style="width:55px; height: 55px; object-fit: cover;" />`
-                                                     : `<div class="me-2 avatar-lg rounded-circle bg-primary border border-2 border-success text-white d-flex align-items-center justify-content-center" style="width: 55px;height: 55px;" data-action="ViewContactProfile" data-id="${userId}">
-                                                            ${contactName ? contactName.charAt(0).toUpperCase() : `?`}
-                                                        </div>`}
-                                            <div class="flex-grow-1">
-                                                <strong class="clickable" data-action="ViewContactProfile" data-id="${userId}">${contactName.charAt(0).toUpperCase() +""+ contactName.slice(1) +" "+ contactLastName.charAt(0).toUpperCase() +""+ contactLastName.slice(1) }</strong>
-                                                <div class="small text-muted" id="chatStatus">Last seen : date</div>
-                                            </div>
-                                            <button data-action="BackToContacts" class="btn btn-link d-md-none clickable text-decoration-none fs-2">&larr;</button>`;
-
-                const response = await fetch(`/Home/GetAllChats?userId=${userId}`, { method : "GET"});
-                const results = await response.json();
-                if (results.error) return displayMsg.innerHTML = `<div class="text-center py-3">
-                                                                     <div class="display-1 text-muted mb-1">
-                                                                         <i class="bi bi-exclamation-triangle fs-1 text-danger"></i>
-                                                                     </div>
-                                                                     <h6 class="mb-1">Technical Issue!<br />We currently attending to the issue.</h6>
-                                                                     <p class="text-muted mb-4">Please refresh or try again later. </p>
-                                                                     <button class="btn btn-primary btn-sm btn-lg action-btn" data-action="DisplayChat" data-userid="${userId}" data-contactname="${contactName}" data-lastname="${contactLastName}" data-picture="${profilePic}" >
-                                                                         <i class="bi bi-plus-circle me-2"></i>Refresh
-                                                                     </button>
-                                                                  </div>`;
-
-                renderChats(results.data, userId, contactName, contactLastName, profilePic);
-                const unreadMsgIcon = document.getElementById(`unreadMsgIcon-${userId}`);
-                const unreadMsgXIcon = document.getElementById(`unreadMsgXIcon-${userId}`);
-                if (unreadMsgIcon) unreadMsgIcon.classList.add("d-none");
-                if (unreadMsgXIcon) unreadMsgXIcon.classList.add("d-none");
-                activeChat = userId;
-            }catch(error){
-                document.getElementById("messagesContainer").innerHTML = `<div class="text-center py-3">
-                                                                             <div class="display-1 text-muted mb-1">
-                                                                                 <i class="bi bi-exclamation-triangle fs-1 text-danger"></i>
-                                                                             </div>
-                                                                             <h6 class="mb-1">Technical Issue!<br />We currently attending to the issue.</h6>
-                                                                             <p class="text-muted mb-4">Please refresh or try again later. </p>
-                                                                             <button class="btn btn-primary btn-sm btn-lg action-btn" onclick="window.location.href='/Home/Chats';">
-                                                                                 <i class="bi bi-plus-circle me-2"></i>Refresh
-                                                                             </button>
-                                                                          </div>`;
-            }  
-        },
-
-        ViewContactProfile(e){
-            const userId = e.target.dataset.id;
-            const redirectUrl = '@Url.Action("ExternalUserProfile", "Home")';
-            window.location.href = `${redirectUrl}/?userId=${userId}`;
-        },
-
-        BackToContacts(){
-            document.getElementById('chatPane').classList.add('d-none');
-            document.getElementById('contactsPane').classList.remove('d-none');
-        }
-
-    };
-
-    const inputEventListenerMethod = 
-    {
-        SendMessageTextArea(e)
-        {
-            const sendMsgBtn = document.getElementById("sendMsgBtn");
-            sendMsgBtn.classList.toggle("d-none", e.target.value.trim() === "");
-            
-            const msgContent = document.getElementById("messagesContainer");
-            if (e.target.value.trim() != "")
-            {
-                e.target.style.height = Math.min(e.target.scrollHeight, 325) + 'px';
-                msgContent.scrollTop = msgContent.scrollHeight;
-            }else{
-                e.target.style.height = 1 + 'rem';               
-            }
-        }
-    };
-
-    const submmissionEventListenerMethods = 
-    {
-        async SendMsgForm(e){
-            e.preventDefault();
-            const form = e.target;
-            const formData = new FormData(form);
-            const userId = formData.get("ToUserId");
-            const userName = formData.get("ToUserName");
-            const message = formData.get("Message");
-            const chatDisplay = document.getElementById("messagesContainer");            
-
-            try
-            {
-                const response = await fetch(form.action, {method : "POST", body : new FormData(form)});
-                const res = await response.json();
-
-                if (res.success)
-                {
-                    const newChat = document.getElementById("newChat");
-                    if (newChat) newChat.classList.add("d-none");
-
-                    randomNumber = Math.floor(Math.random() * 250) + 1;
-                    chatDisplay.insertAdjacentHTML("beforeend",  `<div class="d-flex justify-content-end">
-                                                                     <div>                                                                      
-                                                                         <div class="card shadow-sm bg-primary text-white" style="word-break: break-all; overflow-wrap: break-word; white-space: pre-wrap; max-width:100%;">
-                                                                             <div class="card-body p-2 small">${message}</div>
-                                                                         </div>
-                                                                         <div class="d-flex justify-content-between">
-                                                                             <p class="d-flex small text-muted">now</p>
-                                                                             <i class="bi bi-check text-success" id="msgCheckIcon-${randomNumber}"></i>
-                                                                         </div>
-                                                                     </div>
-                                                                    </div>`);
-                    const el = chatDisplay.lastElementChild;
-                    el.setAttribute('tabindex', '-1');
-                    setTimeout(() => el.focus(), 0);
-
-                    document.getElementById("messageInput").value = "";
-                    document.getElementById("sendMsgBtn").classList.add("d-none");
-
-                    const parent = document.getElementById("contactUsers");
-                    const contact = document.getElementById(`contactId-${userId}`);
-                    parent.prepend(contact);
-
-                    document.getElementById(`message-${userId}`).innerHTML = `${message}`;
-                    
-                    const contactMsgTime = document.getElementById(`contactMsgTime-${userId}`);
-                    const contactMsgCheckIcon = document.getElementById(`contactMsgCheckIcon-${userId}`);
-                    const contactIcon = document.getElementById(`newContactCheckIcon-${userId}`);
-                    const contactTime = document.getElementById(`newContactTime-${userId}`);
-
-                    if (contactMsgTime) 
-                    {
-                        contactMsgTime.classList.add("d-none");
-                        contactIcon.classList.remove("d-none");
-                    }
-
-                    if (contactMsgCheckIcon)
-                    {
-                        contactMsgCheckIcon.classList.add("d-none");
-                        contactIcon.classList.remove("d-none");
-                    }
-                    
-                    if(contactIcon)
-                    {
-                        contactIcon.classList.add("d-none");
-                        contactIcon.classList.remove("d-none");
-                    }
-
-                    if(contactTime)
-                    {
-                        contactTime.classList.add("d-none");
-                        contactIcon.classList.remove("d-none");
-                    }  
-
-                    await connection.invoke('SendPrivateMessage', userName, message, userId);     
-                }else 
-                {
-                    const newChat = document.getElementById("newChat");
-                    if (newChat) newChat.classList.add("d-none");
-
-                    chatDisplay.insertAdjacentHTML("beforeend", `<div class="d-flex justify-content-end">
-                                                                    <div>
-                                                                        <div class="card shadow-sm bg-primary text-white" style="word-break: break-all; overflow-wrap: break-word; white-space: pre-wrap; max-width:100%;">
-                                                                            <div class="card-body p-2 small">${message}</div>
-                                                                        </div>
-                                                                        <div class="d-flex justify-content-between">
-                                                                            <p class="d-flex small text-muted">now</p>
-                                                                            <i class="bi bi-exclamation-circle-fill text-danger"></i>
-                                                                        </div>
-                                                                    </div>
-                                                                  </div>`);
-                    const el = chatDisplay.lastElementChild;
-                    el.setAttribute('tabindex', '-1');
-                    setTimeout(() => el.focus(), 0);
-
-                    document.getElementById("messageInput").value = "";
-                    document.getElementById("sendMsgBtn").classList.add("d-none");
-
-                    const parent = document.getElementById("contactUsers");
-                    const contact = document.getElementById(`contactId-${userId}`);
-                    parent.prepend(contact);
-
-                    const contactMsg = document.getElementById(`message-${userId}`);
-                    contactMsg.innerHTML = "";
-                    contactMsg.innerHTML = `<i class="bi- bi-exclamation-circle-fill text-danger"></i> ${message}`;
-                }
-            }catch(error) {               
-                const newChat = document.getElementById("newChat");
-                if (newChat) newChat.classList.add("d-none");
-
-                chatDisplay.insertAdjacentHTML("beforeend",  `<div class="d-flex justify-content-end">
-                                                                 <div>
-                                                                    <div class="card shadow-sm bg-primary text-white" style="word-break: break-all; overflow-wrap: break-word; white-space: pre-wrap; max-width:100%;">
-                                                                        <div class="card-body p-2 small">${message}</div>
-                                                                    </div>
-                                                                    <div class="d-flex justify-content-between">
-                                                                        <p class="d-flex small text-muted">now</p>
-                                                                        <i class="bi bi-exclamation-circle-fill text-danger"></i>
-                                                                    </div>
-                                                                  </div>
-                                                               </div>`);
-                const el = chatDisplay.lastElementChild;
-                el.setAttribute('tabindex', '-1');
-                setTimeout(() => el.focus(), 0);
-
-                document.getElementById("messageInput").value = "";
-                document.getElementById("sendMsgBtn").classList.add("d-none");
-
-                const parent = document.getElementById("contactUsers");
-                const contact = document.getElementById(`contactId-${userId}`);
-                parent.prepend(contact);
-
-                const newMessage = document.getElementById(`message-${userId}`);
-                newMessage.innerHTML = "";
-                newMessage.innerHTML = `<i class="bi- bi-exclamation-circle-fill text-danger"></i> ${message}`;
-            }
-          
-        }
-    }
-
-    document.addEventListener("click", function(e) {
-        const action = e.target.dataset.action;
-        if (!action) return;
-        const handler = clickEventListenerMethods[action];
-        if (handler) handler(e);
-    });
-
-    document.addEventListener("input", function(e) {
-        const action = e.target.dataset.action;
-        if (!action) return;
-        const handler = inputEventListenerMethod[action];
-        if (handler) handler(e);
-    });
-
-    document.addEventListener("submit", function(e) {
-        const action = e.target.dataset.action;
-        if (!action) return;
-        const handler = submmissionEventListenerMethods[action];
-        if (handler) handler(e);
-    });
-
-    window.addEventListener('resize', function() {
-        if (window.innerWidth <= 768)
-        {
-            document.getElementById('chatPane').classList.add('d-none');
-        }
-    });
-
-    function renderChats(data, userId, contactName, contactLastName, profilePicture)
-    {
-        let displayMsg = document.getElementById("messagesContainer");
-        displayMsg.innerHTML = "";
-
-        data.map(msg => {
-            if (msg.message === "DeletedChat") return displayMsg;
-            const isMine = msg.userName === currentUserName;
-            let userImage = "";            
-            const div = document.createElement('div');
-            div.className = 'd-flex mb-3 ' + (isMine ? 'justify-content-end' : 'justify-content-start');
-            const newChat = msg.message === "NewChat";
-            profilePicture ? userImage = `<img src="${profilePicture}" class="rounded-circle clickable" style="width:45px; height:45px; object-fit: cover;" data-action="ViewContactProfile" data-id="${userId}" />`
-                           : userImage = `<div class='avatar rounded-circle bg-primary text-white d-flex align-items-center justify-content-center clickable'
-                                               style='width:40px; height:40px; min-width:40px; min-height:40px;' data-action="ViewContactProfile" data-id="${userId}">
-                                                   ${contactName.charAt(0).toUpperCase()}
-                                          </div>`;
-
-            if (newChat)
-            {
-                div.className = 'd-flex justify-content-center my-3';
-                div.innerHTML = `<div id="newChat" class="friend-alert-message text-center px-4 py-2">
-                                    <p>You are now Friends with ${ contactName.charAt(0).toUpperCase() + contactName.slice(1) } Send a Message to Start a Chat.</p>
-                                </div>`;
-            }else {
-                let sentByMe = "";
-                let seenMsg = "";
-
-                if (isMine)
-                {
-                    {msg.seen ? seenMsg = '<i class="bi bi-check-all text-primary"></i>'
-                              : seenMsg = '<i class="bi bi-check-all text-success"></i>'}
-
-                    sentByMe = `<div class="d-flex justify-content-between">
-                                    <small class="small text-muted msgTime" data-msgtime="${msg.sentOn}"></small>
-                                    ${seenMsg}
-                                </div>`
-                }
-
-                div.innerHTML = `
-                <div class="d-flex align-items-end" style="max-width:75%;">
-                    ${!isMine ? userImage  : '' }
-                    <div style="max-width:100%;">
-                        <div class="card shadow-sm ${isMine ? 'bg-primary text-white' : 'bg-white'}" style="word-break: break-all; overflow-wrap: break-word; white-space: pre-wrap; max-width:100%;">
-                            <div class="card-body p-2 small">${msg.message}</div>
-                        </div>
-                        ${ isMine ? sentByMe : `<div class="small text-muted mt-1 msgTime" data-msgtime="${msg.sentOn}"></div>`}
-                    </div>
-                </div>`;
-            }           
-
-            displayMsg.appendChild(div);
-            displayMsg.scrollTop = messagesContainer.scrollHeight;
-            document.getElementById("sendMsgInput").innerHTML = `<form action="SendMessage" data-action="SendMsgForm" method="post" enctype="multipart/form-data" class="d-flex align-items-end">
-                                                                    <input type="hidden" name="ToUserName" value="${contactName}"/>
-                                                                    <input type="hidden" name="ToLastName" value="${contactLastName}"/>
-                                                                    <input type="hidden" name="ToUserId" value="${userId}"/>
-                                                                    <input type="hidden" name="ToUserProfilePicUrl" value="${profilePicture}"/>
-                                                                    <textarea id="messageInput" name="Message" class="form-control ms-2 me-2 mb-0" data-action="SendMessageTextArea" placeholder="Type a message..." maxlength="2000" autocomplete="off" style="height: 1rem;"></textarea>
-                                                                    <button id="sendMsgBtn" class="btn btn-primary d-none h-50 rounded-pill px-3 mb-0 lh-2 flex-shrink-0" type="submit">
-                                                                        <i class="bi bi-send"></i>
-                                                                    </button>
-                                                                </form>`;
-            document.querySelectorAll(".msgTime").forEach(e => {
-                const unformattedDate = e.dataset.msgtime;
-                const date = chatsDate(unformattedDate);
-                e.innerHTML = date;
-            })
-
-        });
-    }
-
-    function chatsDate(dateData)
-    {
-        if (!dateData || dateData === "2020-02-20T20:20:20") return null;
-
-        const date = new Date(dateData);
-        if (Number.isNaN(date.getTime())) return null;
-
-        const seconds = Math.floor( (Date.now() - date.getTime()) / 1000 );
-        if (seconds < 60) return "now";
-
-        const minutes = Math.floor(seconds / 60);
-        if (minutes < 60) return `${minutes}m`;
-
-        const hours = Math.floor(minutes / 60);
-        if (hours < 24) return `${hours}h`;
-
-        const days = Math.floor(hours / 24);
-        if (days < 7) return `${days}d`;
-
-        const weeks = Math.floor(days / 7);
-        if (weeks < 5) return `${weeks}w`;
-
-        const months = Math.floor(days / 30);
-        if (months < 12) return `${months}mo`;
-
-        const years = Math.floor(days / 365);
-        return `${years}y`;
-    }
-
-    function DateProcessing(dateInfo)
-    {
-        if (!dateInfo || dateInfo === "2/20/2020 8:20:20 PM") return null;
-
-        const match = dateInfo.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}) (\d{1,2}):(\d{2}):(\d{2}) (AM|PM)$/i);
-        if (!match) return null;
-
-        const [, month, day, year, hour, minute, second, period] = match;
-        let hours = Number(hour) % 12;
-        if (period.toUpperCase() === "PM") hours += 12;
-        const timestamp = Date.UTC( Number(year), Number(month) - 1, Number(day), hours, Number(minute), Number(second) );
-
-        const seconds = Math.floor((Date.now() - timestamp) / 1000);
-        if (seconds < 0) return "now";
-        if (seconds < 60) return "now";
-
-        const minutes = Math.floor(seconds / 60);
-        if (minutes < 60) return `${minutes}m`;
-
-        const hoursAgo = Math.floor(minutes / 60);
-        if (hoursAgo < 24) return `${hoursAgo}h`;
-
-        const days = Math.floor(hoursAgo / 24);
-        if (days < 7) return `${days}d`;
-
-        const weeks = Math.floor(days / 7);
-        if (weeks < 5) return `${weeks}w`;
-
-        const months = Math.floor(days / 30);
-        if (months < 12) return `${months}mo`;
-
-        const years = Math.floor(days / 365);
-        return `${years}y`;
-    }
-
-    const connection = new signalR.HubConnectionBuilder().withUrl('/signalRHub').withAutomaticReconnect().build();
-    connection.start().catch(err => console.error(err.toString()));
-
-    connection.on("MessageConfirmation", (ToUserId) => {
-        const checkIcon = document.getElementById(`msgCheckIcon-${randomNumber}`);
-        checkIcon.classList.remove("bi-check");
-        checkIcon.classList.add("bi-check-all");
-
-        const contactCheckIcon = document.getElementById(`newContactCheckIcon-${ToUserId}`)
-        contactCheckIcon.classList.remove("bi-check");
-        contactCheckIcon.classList.add("bi-check-all");
-    });
-
-    connection.on("ReceiveMessage", (fromUser, Message, userId, ProfilePic) => {
-        const parent = document.getElementById("contactUsers");
-        const contact = document.getElementById(`contactId-${userId}`);
-        parent.prepend(contact);
-
-        const unreadMsgIcon = document.getElementById(`unreadMsgIcon-${userId}`);
-        const unreadMsgXIcon = document.getElementById(`unreadMsgXIcon-${userId}`);
-        if (unreadMsgXIcon)
-        {
-            if (unreadMsgIcon) 
-            {
-                const currentUnreadMsgCount =  Number(unreadMsgIcon.innerHTML)
-                unreadMsgIcon.innerHTML = currentUnreadMsgCount + 1;
-            }else{
-                const currentNewMsgCount =Number(unreadMsgXIcon.innerHTML)
-                unreadMsgXIcon.classList.remove("d-none");
-                unreadMsgXIcon.innerHTML = currentNewMsgCount + 1;
-            }           
-        }
-
-        document.getElementById(`message-${userId}`).innerHTML = Message;
-        const contactMsgTime = document.getElementById(`contactMsgTime-${userId}`);
-        const contactMsgCheckIcon = document.getElementById(`contactMsgCheckIcon-${userId}`);
-        const contactTime = document.getElementById(`newContactTime-${userId}`);
-        const contactIcon = document.getElementById(`newContactCheckIcon-${userId}`);
-
-        if (contactMsgTime) contactMsgTime.classList.add("d-none");       
-
-        if (contactMsgCheckIcon)
-        {
-            contactMsgCheckIcon.classList.add("d-none");
-            contactTime.classList.remove("d-none");
-            contactTime.innerHTML = "";
-            contactTime.innerHTML = 'now';
-        }
-
-        if (contactTime)
-        {
-            contactTime.innerHTML = "";
-            contactTime.innerHTML = 'now';
-        }
-
-        if (contactIcon)
-        {
-            contactIcon.classList.add("d-none");
-            contactTime.classList.remove("d-none");
-            contactTime.innerHTML = "";
-            contactTime.innerHTML = 'now';
-        }
-
-        const liveMsgDisplay = document.getElementById("messagesContainer");
-        if (activeChat === userId)
-        {
-            liveMsgDisplay.insertAdjacentHTML("beforeend", `<div class="d-flex justify-content-start mb-3">
-                                                                <div class="d-flex align-items-end" style="max-width:75%;">
-                                                                    ${ProfilePic ? `<img src="${ProfilePic}" class="rounded-circle clickable" style="width:45px; height:45px; object-fit: cover;" data-action="ViewContactProfile" data-id="${userId}" />`
-                                                                                    : `<div class='avatar rounded-circle bg-primary text-white d-flex align-items-center justify-content-center clickable' data-action="ViewContactProfile" data-id="${userId}" style='width:40px; height:40px; min-width:40px; min-height:40px;'>
-                                                                                            ${fromUser.charAt(0).toUpperCase()}
-                                                                                       </div>`}
-                                                                    <div style="max-width:100%;">
-                                                                        <div class="card shadow-sm bg-white" style="word-break: break-all; overflow-wrap: break-word; white-space: pre-wrap; max-width:100%;">
-                                                                            <div class="card-body p-2 small">${Message}</div>
-                                                                        </div>
-                                                                        <div class="small text-muted mt-1">now</div>
-                                                                    </div>
-                                                                </div>
-                                                            </div>`);
-            liveMsgDisplay.scrollTop = liveMsgDisplay.scrollHeight;
-        }
-    });
-
-
-
+    const data = @Html.Raw(Json.Serialize(Model));
 </script>
+<script type="module" src="~/js/ChatPage.js"></script>
 
 

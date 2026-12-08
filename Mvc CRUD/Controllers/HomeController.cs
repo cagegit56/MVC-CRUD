@@ -131,6 +131,7 @@ namespace Mvc_CRUD.Controllers
         public async Task<IActionResult> Chats(PaginationFilter pgFilter)
         {
             var res = await _mediator.Send(new GetChatsQuery(pgFilter));
+            if (Request.Headers["X-Requested-With"] == "XMLHttpRequest") return Json(res);
             return View(res);
         }
 
@@ -149,6 +150,15 @@ namespace Mvc_CRUD.Controllers
             var res = await _mediator.Send(new SendMessageCommand(model));
             if (!res.IsSuccess) return Json(new { success = false, message = res });
             return Json(new { success = true, message = "Message Successfully sent" });
+        }
+
+        [Authorize]
+        [HttpPost]
+        public async Task<IActionResult> ConvertMessageToSeen(string userId)
+        {
+            var res = await _mediator.Send(new  ConvertMessageToSeenCommand(userId));
+            if (!res.IsSuccess) return Json(new { success = false, message = res });
+            return Json(new { success = true, message = "Success" });
         }
 
         [Authorize]

@@ -72,6 +72,8 @@
                         <form id="acceptRequestForm" action="@Url.Action("AcceptRequest", "Home")" enctype="multipart/form-data">
                             <input type="hidden" name="FriendId" value="@Model.UserId" />
                             <input type="hidden" name="FriendName" value="@Model.UserName" />
+                            <input type="hidden" name="FriendLastName" value="@Model.LastName"/>
+                            <input type="hidden" name="FriendProfilePicUrl" value="@Model.UserProfilePicUrl"/>
                             <button type="submit" id="acceptRequestBtn" class="btn btn-primary px-4 rounded-pill">
                                 <i class="bi bi-hourglass-split"></i> Accept Request
                             </button>

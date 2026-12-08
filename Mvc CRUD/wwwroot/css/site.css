@@ -207,6 +207,10 @@ td.message-cell {
     }
 }
 
+.no-word-break{
+    word-break: normal
+}
+
 .circle-btn {
     width: 20px;
     height: 20px;
@@ -514,6 +518,24 @@ td.message-cell {
     padding: 0;
     margin: 0;
 }
+
+
+/* ********************************Chats ********************************* */
+
+.blinker:not(:focus)::placeholder {
+    animation: blink 1.5s step-start infinite;
+}
+
+@keyframes blink {
+    0%, 100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.8;
+    }
+}
+
 
 
 

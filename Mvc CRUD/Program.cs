@@ -20,6 +20,7 @@ builder.Services.AddScoped<IGetAllService, GetAllService>();
 builder.Services.AddScoped<IPaginationService, PaginationService>();
 builder.Services.AddScoped<IRateLimitViolationTracker, RateLimitViolationTracker>();
 builder.Services.AddScoped<ICurrentUserProfile, CurrentUserProfileService>();
+builder.Services.AddScoped<ILiveChatService, LiveChatService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddAutoMapper(typeof(Program));
  builder.Services.AddMediatR(cfg =>
