@@ -91,6 +91,10 @@
                                         {
                                             <i class="bi bi-check-all @(contact.Seen ? "text-primary" : "text-success")" id="contactMsgCheckIcon-@contact.UserId" data-action="DisplayChat" data-userid="@contact.UserId" data-contactname="@contact.UserName" data-lastname="@contact.LastName" data-picture="@contact.ProfilePicUrl"></i>
                                         }
+                                        else if (contact.UnreadMsgCount > 0 && contact.Sender != "CurrentUser")
+                                        {
+                                            <small class="text-muted flex-shrink-0 chatTime" id="contactMsgTime-@contact.UserId" data-time="@contact.SentOn" data-action="DisplayChat" data-userid="@contact.UserId" data-contactname="@contact.UserName" data-lastname="@contact.LastName" data-picture="@contact.ProfilePicUrl" style="white-space: nowrap; margin-left: 8px;"></small>
+                                        }
                                     </div>
                                 </div>
                             </div>

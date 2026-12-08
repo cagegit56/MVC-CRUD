@@ -147,10 +147,9 @@ namespace Mvc_CRUD.Controllers
         [Authorize]
         public async Task<IActionResult> SendMessage(Chat model)
         {
-            //var res = await _mediator.Send(new SendMessageCommand(model));
-            //if (!res.IsSuccess) return Json(new { success = false, message = res });
+            var res = await _mediator.Send(new SendMessageCommand(model));
+            if (!res.IsSuccess) return Json(new { success = false, message = res });
             return Json(new { success = true, message = "Message Successfully sent" });
-            //return Json(new { success = false, message = "hiiiii" });
         }
 
         [Authorize]
