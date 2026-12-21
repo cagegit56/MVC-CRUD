@@ -12,7 +12,7 @@ document.addEventListener("DOMContentLoaded", function () {
     profileView.forEach(element => {
         element.addEventListener("click", (e) => {
             const userId = e.target.dataset.id;
-            window.location.href = `Home/ExternalUserProfile/?userId=${userId}`;
+            window.location.href = `Home/ExternalUserProfile?userId=${userId}`;
         });
     });
 

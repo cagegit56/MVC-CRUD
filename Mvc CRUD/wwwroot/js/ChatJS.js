@@ -4,6 +4,8 @@ const totalContacts = data.totalRecords;
 
 let activeChat = "";
 let randomNumber = 1;
+let emojiShown = false;
+let emojisData = "";
 
 const connection = new signalR.HubConnectionBuilder().withUrl('/signalRHub').withAutomaticReconnect().build();
 connection.start().catch(err => console.error(err.toString()));
@@ -46,6 +48,7 @@ toastr.options = {
     "positionClass": "toast-top-right",
     "timeOut": "500"
 };
+
 
 const clickEventListenerMethods =
 {
@@ -99,7 +102,6 @@ const clickEventListenerMethods =
             activeChat = userId;
             await connection.invoke("LiveChat");          
         } catch (error) { 
-            console.log("eeeeeeeeerrrrrror", error);
             document.getElementById("messagesContainer").innerHTML = `<div class="text-center py-3">
                                                                           <div class="display-1 text-muted mb-1">
                                                                               <i class="bi bi-exclamation-triangle fs-1 text-danger"></i>
@@ -113,9 +115,72 @@ const clickEventListenerMethods =
         }
     },
 
+    async ShowEmojis(e)
+    {
+        e.stopPropagation();
+        const emojiPicker = document.getElementById("emojiPicker");
+
+        if (emojiShown)
+        {
+            emojiPicker.classList.toggle("d-none");
+            return;
+        }
+
+        const userId = e.target.dataset.userid;       
+        emojiPicker.classList.toggle("d-none");
+
+        if (!emojisData) {
+            const res = await fetch('/data/emoji.json');
+            if (res.ok) emojisData = await res.json();
+        } 
+
+        let categories = [];
+        categories.push({ data: emojisData.filter(item => item.group === 0), category: ".smiley-list", id: userId });
+        categories.push({ data: emojisData.filter(item => item.group === 1), category: ".peopleandfood-list", id: userId });
+        categories.push({ data: emojisData.filter(item => item.group === 4), category: ".foodanddrink-list", id: userId });
+        categories.push({ data: emojisData.filter(item => item.group === 3), category: ".animalandnature", id: userId });
+        categories.push({ data: emojisData.filter(item => item.group === 5), category: ".travelandplace", id: userId });
+        categories.push({ data: emojisData.filter(item => item.group === 6), category: ".activities", id: userId });
+        categories.push({ data: emojisData.filter(item => item.group === 7), category: ".objects", id: userId });
+        categories.push({ data: emojisData.filter(item => item.group === 8), category: ".symbols", id: userId });
+        categories.push({ data: emojisData.filter(item => item.group === 9), category: ".flag", id: userId });
+        
+        categories.forEach(cat => {            
+            let supportedEmoji = [];
+            const unfilteredEmojis = cat.data;
+            unfilteredEmojis.forEach(x => { if (x.version <= 12) supportedEmoji.push(x); });
+            EmojisCategory(supportedEmoji, cat.category, cat.id);
+        });
+
+        emojiShown = true;
+
+        document.addEventListener("click", e => {
+            const sendMsgForm = document.getElementById(`sendMsgForm-${userId}`);
+            if (sendMsgForm && !sendMsgForm.contains(e.target))
+            {
+                activeChat === userId ? emojiPicker.classList.add("d-none") : emojiShown = false;
+            } 
+        });
+    },
+
+    SelectedEmoji(e) {
+        const emoji = e.target.dataset.emoji;
+        const userId = e.target.dataset.userid;
+        const messageInput = document.getElementById(`messageInput-${userId}`);
+
+        const start = messageInput.selectionStart;
+        const end = messageInput.selectionEnd;
+
+        messageInput.setRangeText(emoji, start, end, "end");
+        messageInput.focus();
+
+        document.getElementById("sendMsgBtn").classList.remove("d-none");
+    },
+
+
     ViewContactProfile(e) {
         const userId = e.target.dataset.id;
-        window.location.href = `Home/ExternalUserProfile?userId=${userId}`;
+        window.location.href = `ExternalUserProfile?userId=${userId}`;
     },
 
     BackToContacts() {
@@ -147,15 +212,50 @@ const inputEventListenerMethod =
             if (unreadMsgIcon)
             {
                 document.getElementById(`messageInfo-${userId}`).innerHTML =
-                    `<small class="text-muted flex-shrink-0" id="contactMsgXTime-${userId}" data-time="${time}" data-action="DisplayChat" data-userid="${userId}" data-contactname="${friendName}" data-lastname="${LastName}" data-picture="${pic}" style="white-space: nowrap; margin-left: 8px;">${moreContactsDate(time)}</small>`;
+                    `<small class="text-muted flex-shrink-0" id="contactMsgXTime-${userId}" data-time="${time}" data-action="DisplayChat" data-userid="${userId}" data-contactname="${friendName}" data-lastname="${lastName}" data-picture="${pic}" style="white-space: nowrap; margin-left: 8px;">${moreContactsDate(time)}</small>`;
 
                 document.getElementById(`message-${userId}`).innerHTML =
-                    `<small class="text-muted text-truncate" data-action="DisplayChat" data-userid="${userId}" data-contactname="${friendName}" data-lastname="${LastName}" data-picture="${pic}">
+                    `<small class="text-muted text-truncate" data-action="DisplayChat" data-userid="${userId}" data-contactname="${friendName}" data-lastname="${lastName}" data-picture="${pic}">
                          ${Message}
                     </small>`;
-            }       
+            } 
+
+            const emojiDisplay = document.getElementById("emojiPicker");
+            if (emojiDisplay) emojiDisplay.classList.add("d-none");
         }else{
             e.target.style.height = 1 + 'rem';
+        }
+    },
+
+    EmojiSearch(e)
+    {
+        const userId = e.target.dataset.userid;
+        if (e.target.value.trim() != "")
+        {      
+            const emojiPanel = document.querySelector(".searchEmoji-panel");
+            document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove("active"));            
+            document.getElementById("searchEmojiPane").classList.remove("d-none");
+            let emojis = [];
+
+            emojisData.forEach(d => {
+                if (d.version <= 12)
+                {                       
+                    const filteredEmojis = Object.entries(d.tags).filter(x => x.toString().toLowerCase().includes(e.target.value.trim()));
+                    if (filteredEmojis.length > 0) emojis.push(d);                        
+                }                    
+            }); 
+
+            if (Array.isArray(emojis) && emojis.length > 0)
+            {
+                emojiPanel.innerHTML = "";
+                EmojisCategory(emojis, ".searchEmoji-panel", userId)
+            } else {
+                emojiPanel.innerHTML = `<div class="alert mt-4 alert-info text-center w-100">No matching emoji found.</div>`;
+            }
+
+        } else {
+            document.getElementById("smiley").classList.add("active");
+            document.querySelector(".searchEmoji-panel").innerHTML = "";            
         }
     }
 
@@ -175,7 +275,8 @@ const submmissionEventListenerMethods =
         const dateNow = new Date();
         const chatDisplay = document.getElementById("messagesContainer");
 
-        try {
+        try
+        {
             const response = await fetch(form.action, { method: "POST", body: new FormData(form) });
             const res = await response.json();
 
@@ -199,14 +300,14 @@ const submmissionEventListenerMethods =
                 if (message.length < 10)
                 {
                     chatDisplay.insertAdjacentHTML("beforeend",
-                        `<div class="d-flex mb-3 justify-content-end"> 
+                        `<div class="d-flex mb-3 justify-content-end" id="dbSent"> 
                             <div class="card shadow-sm row bg-primary text-white">
                                 <div class="d-flex gap-1 small">${message + newShortMsgInfo}</div>
                             </div>
                         </div>`);                   
                 } else {
                     chatDisplay.insertAdjacentHTML("beforeend",
-                        `<div class="d-flex mb-3 justify-content-end">
+                        `<div class="d-flex mb-3 justify-content-end" id="dbSent">
                            <div class="d-flex" style="max-width: 47%;">
                                <div style="max-width: 100%;">
                                    <div class="card shadow-sm d-flex row bg-primary text-white" style="word-break: break-all; overflow-wrap: break-word; white-space: pre-wrap;">
@@ -243,6 +344,8 @@ const submmissionEventListenerMethods =
                          <i class="bi bi-check text-success" id="newContactCheckIcon-${userId}" data-action="DisplayChat" data-userid="${userId}" data-contactname="${userName}" data-lastname="${lastName}" data-picture="${profilePic}"></i>`;
 
                 await connection.invoke('SendPrivateMessage', userName, message, userId);
+                const emojis = document.getElementById("emojiPicker");
+                if (emojis) { emojis.classList.add("d-none"); emojiShown = false; }
 
                 setInterval(() => {
                     document.querySelectorAll(`.justnow-${liveMsgTimeRandomNum}`).forEach(e => {
@@ -316,6 +419,9 @@ const submmissionEventListenerMethods =
                 document.getElementById(`message-${userId}`).innerHTML =
                     `<span class="text-muted text-truncate small">${message}</span>
                      <i class="bi- bi-exclamation-circle-fill text-danger"></i>`;
+
+                const emojis = document.getElementById("emojiPicker");
+                if (emojis) { emojis.classList.add("d-none"); emojiShown = false; }
                 
                 setInterval(() => {
                     document.querySelectorAll(`.msgErrTime-${errorMsgRandomNumber}`).forEach(e => {
@@ -325,6 +431,7 @@ const submmissionEventListenerMethods =
                 }), 61_000;
             }
         }catch (error) {
+            document.getElementById("dbSent").classList.add("d-none");
             const newChat = document.getElementById("newChat");
             if (newChat) newChat.classList.add("d-none");
 
@@ -389,6 +496,9 @@ const submmissionEventListenerMethods =
             document.getElementById(`message-${userId}`).innerHTML =
                 `<span class="text-muted text-truncate small">${message}</span>
                      <i class="bi- bi-exclamation-circle-fill text-danger"></i>`;
+
+            const emojis = document.getElementById("emojiPicker");
+            if (emojis) { emojis.classList.add("d-none"); emojiShown = false; }
 
             setInterval(() => {
                 document.querySelectorAll(`.msgErrTime-${errorMsgRandomNumber}`).forEach(e => {
@@ -464,6 +574,7 @@ async function loadMoreContacts(pageNum)
                                     ${friend.sender === "CurrentUser" && friend.message != `You are now Friends with ${friend.userName.charAt(0).toUpperCase() + friend.userName.slice(1)} Send a Message to Start a Chat.`
                                         ? `<i class="bi bi-check-all ${friend.seen ? "text-primary" : "text-success"}" id="contactMsgCheckIcon-${friend.userId}" data-action="DisplayChat" data-userid="${friend.userId}" data-contactname="${friend.userName}" data-lastname="${friend.lastName}" data-picture="${friend.profilePicUrl}"></i>` : ""
                                     }
+                                    ${friend.unreadMsgCount > 0 ? `<small class="text-muted flex-shrink-0 chatTime" id="contactMsgTime-${friend.userId}" data-time="${friend.sentOn}" data-action="DisplayChat" data-userid="${friend.userId}" data-contactname="${friend.userName}" data-lastname="${friend.lastName}" data-picture="${friend.profilePicUrl}" style="white-space: nowrap; margin-left: 8px;">${formatDate}</small>` : ""}
                                 </div>
                             </div>
                         </div>`
@@ -484,31 +595,32 @@ async function loadMoreContacts(pageNum)
     }
 }
 
-let controller;
 function renderChats(data, userId, contactName, contactLastName, profilePicture, totalMsg)
 {
-    console.log("chats daaaata", data);
     let displayMsg = document.getElementById("messagesContainer");
     let contacMsgTime = "";
     let contactMessage = "";
+    let newFriend = "";
+    let newFriendTime = "";
     displayMsg.innerHTML = "";   
 
     data.map(msg => {
         if (msg.message === "DeletedChat") return displayMsg;
         contacMsgTime = msg.sentOn;
+        newFriendTime = msg.message === "NewChat" ? msg.sentOn : "";
         contactMessage = msg.message;
         const isMine = msg.userName === currentUserName;
         let userImage = "";
         const div = document.createElement('div');
         div.className = 'd-flex mb-3 ' + (isMine ? 'justify-content-end' : 'justify-content-start');
-        const newChat = msg.message === "NewChat";
+        newFriend = msg.message === "NewChat";
         profilePicture ? userImage = `<img src="${profilePicture}" class="rounded-circle me-3 shrink-0 clickable" style="width: 30px; height: 30px; object-fit: cover;" data-action="ViewContactProfile" data-id="${userId}" />`
             : userImage = `<div class='avatar rounded-circle me-3 bg-primary text-white d-flex align-items-center justify-content-center small flex-shrink-0 clickable'
                                style='width: 30px; height: 30px;' data-action="ViewContactProfile" data-id="${userId}">
                                    ${contactName.charAt(0).toUpperCase()}
                            </div>`;
 
-        if (newChat)
+        if (newFriend)
         {
             div.className = 'd-flex justify-content-center my-3';
             div.innerHTML = `<div id="newChat" class="friend-alert-message text-center px-4 py-2">
@@ -560,14 +672,107 @@ function renderChats(data, userId, contactName, contactLastName, profilePicture,
 
         displayMsg.appendChild(div);       
         document.getElementById("sendMsgInput").innerHTML =
-           `<form action="SendMessage" data-action="SendMsgForm" method="post" enctype="multipart/form-data" class="d-flex align-items-end">
+           `<form action="SendMessage" data-action="SendMsgForm" id="sendMsgForm-${userId}" method="post" enctype="multipart/form-data" class="d-flex position-relative">
                  <input type="hidden" name="ToUserName" value="${contactName}"/>
                  <input type="hidden" name="ToLastName" value="${contactLastName}"/>
                  <input type="hidden" name="ToUserId" value="${userId}"/>
                  <input type="hidden" name="ToUserProfilePicUrl" value="${profilePicture}"/>
+                 
+                 <div id="emojiPicker" class="d-none position-absolute mb-1 bottom-100 bg-white border rounded shadow p-2" style="z-index: 1; min-width : 99%; max-height: 250px;">
+                    <ul class="nav nav-tabs mb-2" id="emojiTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#smiley" type="button" role="tab">
+                                😀
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#food" type="button" role="tab">
+                                🍉
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#people" type="button" role="tab">
+                                👋
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#animalsandnature" type="button" role="tab">
+                                🐶
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#placesandtravel" type="button" role="tab">
+                                🏡
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#activity" type="button" role="tab">
+                                ⚽
+                            </button>
+                        </li>
+                          <li class="nav-item" role="presentation">
+                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#object" type="button" role="tab">
+                                🥽
+                            </button>
+                        </li>
+                          <li class="nav-item" role="presentation">
+                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#symbol" type="button" role="tab">
+                                ⛔
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#flags" type="button" role="tab">
+                                🚩
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <input class="nav-item form-control" data-action="EmojiSearch" data-userid="${userId}" placeholder="search......."/>
+                        </li>
+                    </ul>                    
+
+                    <div class="tab-content" id="emojiContent" style="max-height: 180px; overflow-y: auto;">
+                        <div class="tab-pane fade show active" id="smiley" role="tabpanel">
+                            <div class="smiley-list"></div>                             
+                        </div>
+                        <div class="tab-pane fade" id="food"  role="tabpanel">
+                            <div class="foodanddrink-list"></div>
+                        </div>
+                        <div class="tab-pane fade" id="people" role="tabpanel">
+                              <div class="peopleandfood-list"></div>
+                        </div>
+                        <div class="tab-pane fade" id="animalsandnature" role="tabpanel">
+                              <div class="animalandnature"></div>
+                        </div>
+                        <div class="tab-pane fade" id="placesandtravel" role="tabpanel">
+                              <div class="travelandplace"></div>
+                        </div>
+                        <div class="tab-pane fade" id="activity" role="tabpanel">
+                              <div class="activities"></div>
+                        </div>
+                          <div class="tab-pane fade" id="object" role="tabpanel">
+                              <div class="objects"></div>
+                        </div>
+                          <div class="tab-pane fade" id="symbol" role="tabpanel">
+                              <div class="symbols"></div>
+                        </div>
+                        <div class="tab-pane fade" id="flags" role="tabpanel">
+                              <div class="flag"></div>
+                        </div> 
+                    </div> 
+                    
+                     <div class="d-none" id="searchEmojiPane" style="max-height: 180px; overflow-y: auto;">
+                         <div class="searchEmoji-panel"></div>
+                     </div>
+                 </div>
+
                  <textarea id="messageInput-${userId}" name="Message" class="form-control ms-2 me-2 mb-0" data-action="SendMessageTextArea" data-name="${contactName}" data-time="${contacMsgTime.at(-1)}" data-id="${userId}" data-lastname="${contactLastName} data-picture="${profilePicture}" placeholder="Type a message..." maxlength="2000" autocomplete="off" style="height: 1rem;"></textarea>
-                 <button id="sendMsgBtn" class="btn btn-primary d-none h-50 rounded-pill px-3 mb-0 lh-2 flex-shrink-0" type="submit">
-                       <i class="bi bi-send"></i>
+
+                 <div type="button" id="emojiButton" class="btn btn-light btn-sm position-absolute align-self-end end-0 me-5 px-4 mt-1 border-0 bg-transparent" data-action="ShowEmojis" data-userid="${userId}">
+                       <i class="fa-regular fa-face-smile" data-action="ShowEmojis" data-userid="${userId}"></i>
+                 </div>
+                 
+                 <button id="sendMsgBtn" class="btn btn-primary align-self-end d-none h-50 rounded-pill px-3 mb-0 lh-2 flex-shrink-0" type="submit">
+                      <i class="bi bi-send"></i>
                  </button>
            <form>`;
     });  
@@ -576,13 +781,24 @@ function renderChats(data, userId, contactName, contactLastName, profilePicture,
     if (unreadMsgIcon)
     {
         unreadMsgIcon.classList.add("d-none");
-        document.getElementById(`messageInfo-${userId}`).innerHTML =
-            `<small class="text-muted flex-shrink-0" data-action="DisplayChat" data-userid="${userId}" data-contactname="${contactName}" data-lastname="${contactLastName}" data-picture="${profilePicture}" style="white-space: nowrap; margin-left: 8px;">${moreContactsDate(contacMsgTime)}</small>`;
+        if (newFriend)
+        {
+            document.getElementById(`messageInfo-${userId}`).innerHTML =
+                `<small class="text-muted flex-shrink-0" data-action="DisplayChat" data-userid="${userId}" data-contactname="${contactName}" data-lastname="${contactLastName}" data-picture="${profilePicture}" style="white-space: nowrap; margin-left: 8px;">${moreContactsDate(newFriendTime)}</small>`;
 
-        document.getElementById(`message-${userId}`).innerHTML =
-            `<small class="text-muted text-truncate" data-action="DisplayChat" data-userid="${userId}" data-contactname="${contactName}" data-lastname="${contactLastName}" data-picture="${profilePicture}">
+            document.getElementById(`message-${userId}`).innerHTML =
+              `<small class="text-muted text-truncate" data-action="DisplayChat" data-userid="${userId}" data-contactname="${contactName}" data-lastname="${contactLastName}" data-picture="${profilePicture}">
+                    You are now Friends with ${contactName.charAt(0).toUpperCase() + contactName.slice(1)} Send a Message to Start a Chat.
+              </small>`;
+        } else {
+            document.getElementById(`messageInfo-${userId}`).innerHTML =
+                `<small class="text-muted flex-shrink-0" data-action="DisplayChat" data-userid="${userId}" data-contactname="${contactName}" data-lastname="${contactLastName}" data-picture="${profilePicture}" style="white-space: nowrap; margin-left: 8px;">${moreContactsDate(contacMsgTime)}</small>`;
+
+            document.getElementById(`message-${userId}`).innerHTML =
+                `<small class="text-muted text-truncate" data-action="DisplayChat" data-userid="${userId}" data-contactname="${contactName}" data-lastname="${contactLastName}" data-picture="${profilePicture}">
                   ${contactMessage}
              </small>`;
+        }
     }
 
     const unreadMsgXIcon = document.getElementById(`unreadMsgXIcon-${userId}`);
@@ -700,6 +916,21 @@ async function loadMoreMessage(UserId, pageNum, contactName, profilePicture)
     displayMsg.scrollTop = currrentHeight;
 }
 
+function EmojisCategory(data, category, userId) {
+    const emojiContainer = document.querySelector(category);
+    data.forEach(item => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn btn-light border-0 bg-transparent";
+        button.textContent = item.emoji;
+        button.dataset.emoji = item.emoji;
+        button.dataset.userid = userId;
+        button.setAttribute("data-action", "SelectedEmoji");
+
+        emojiContainer.appendChild(button);
+    });
+}
+
 function chatsDate(dateData) {
     if (!dateData || dateData === "2020-02-20T20:20:20") return "";
 
@@ -776,7 +1007,8 @@ function DateProcessing(dateInfo) {
     return `${years}y`;
 }
 
-function moreContactsDate(dateData) {
+function moreContactsDate(dateData)
+{    
     if (!dateData || dateData === "2020-02-20T20:20:20") return "";
 
     const date = new Date(dateData);

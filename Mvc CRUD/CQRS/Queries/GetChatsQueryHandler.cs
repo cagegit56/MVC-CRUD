@@ -1,6 +1,5 @@
 ﻿using MediatR;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.VisualBasic;
 using Mvc_CRUD.Dto;
 using Mvc_CRUD.Models;
 using Mvc_CRUD.Pagination;
@@ -28,7 +27,8 @@ internal sealed class GetChatsQueryHandler : IRequestHandler<GetChatsQuery, Pagi
         try
         {
             var chats = await _context.Chats.AsNoTracking()
-               .Where(x => x.UserId == _currentUser.UserId || x.ToUserId == _currentUser.UserId).ToListAsync();            
+               .Where(x => x.UserId == _currentUser.UserId || x.ToUserId == _currentUser.UserId)
+               .OrderByDescending(d => d.SentOn).ToListAsync();            
 
             var existingChatsId = new List<string?>();
 
@@ -52,9 +52,10 @@ internal sealed class GetChatsQueryHandler : IRequestHandler<GetChatsQuery, Pagi
                     ToUserId = g.UserId,
                     ToUserProfilePicUrl = g.ProfilePicUrl,
                     Seen = false,
-                    UnreadMsgCount = 0,
+                    UnreadMsgCount = g.NewFriendAlert,
+                    IsDeleted = g.IsDeleted,
                     SentOn = g.CreatedOn
-                }).ToListAsync();
+                }).OrderByDescending(o => o.SentOn).ToListAsync();
 
             chats.AddRange(newChat);
 
@@ -67,11 +68,10 @@ internal sealed class GetChatsQueryHandler : IRequestHandler<GetChatsQuery, Pagi
                     msg.Message = "";
                     msg.SentOn = new DateTime(2020, 02, 20, 20, 20, 20);
                     chats.Add(msg);
-                }  
+                }
             }
-            
-            var res = chats.OrderByDescending(s => s.SentOn).Select(x => new ChatsDto() {
-                Id = x.Id,
+
+            var res = chats.Select(x => new ChatsDto() {
                 UserName = x.UserName == _currentUser.UserName ? x.ToUserName : x.UserName,
                 LastName = x.LastName == _currentUser.LastName ? x.ToLastName! : x.LastName,
                 UserId = x.UserId == _currentUser.UserId ? x.ToUserId : x.UserId,
@@ -84,7 +84,7 @@ internal sealed class GetChatsQueryHandler : IRequestHandler<GetChatsQuery, Pagi
                 UnreadMsgCount = x.UnreadMsgCount,
                 SentOn = x.SentOn,
                 Sender = x.UserName == _currentUser.UserName ? "CurrentUser" : "Receiver",
-            }).DistinctBy(g => g.UserName).ToList();
+            }).DistinctBy(g => g.UserName).OrderByDescending(d => d.SentOn).ToList();
 
             request.pgFilter.PageSize = 6;
             var paginatedResults = await _pagination.Paginate(res, request.pgFilter, cancellationToken);

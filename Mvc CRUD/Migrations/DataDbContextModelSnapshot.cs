@@ -337,6 +337,9 @@ namespace Mvc_CRUD.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int>("NewFriendAlert")
+                        .HasColumnType("integer");
+
                     b.Property<string>("ProfilePicUrl")
                         .HasColumnType("text");
 

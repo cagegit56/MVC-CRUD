@@ -37,14 +37,28 @@ internal sealed class GetAllChatsQueryHandler : IRequestHandler<GetAllChatsQuery
             {
                 await _context.Chats
                     .Where(x => (x.UserId == request.userId && x.ToUserId == _currentUser.UserId) && !x.Seen)
-                    .ExecuteUpdateAsync(p => p.SetProperty(v => v.Seen, true).SetProperty(y => y.UnreadMsgCount, 0));
+                    .ExecuteUpdateAsync(p => p.SetProperty(v => v.Seen, true).SetProperty(y => y.UnreadMsgCount, 0));               
 
                 var deletedChat = res.FirstOrDefault(x => x.IsDeleted);
                 if (deletedChat != null)
                     res.Add(new Chat() { Message = "DeletedChat", SentOn = new DateTime(2020, 02, 20, 20, 20, 20) });
             }
             else {
-                res.Add(new Chat() { Message = "NewChat" });
+                var friendInfo = await _context.Friends
+                   .FirstOrDefaultAsync(x => (x.UserId == _currentUser.UserId && x.FriendId == request.userId) 
+                    || (x.UserId == request.userId && x.FriendId == x.UserId) && !x.IsDeleted);
+
+                if (friendInfo is not null)
+                {
+                    friendInfo.NewFriendAlert = 0;
+                    _context.Friends.Update(friendInfo);
+                    await _context.SaveChangesAsync();
+
+                    res.Add(new Chat() { 
+                        Message = "NewChat",
+                        SentOn = friendInfo.CreatedOn
+                    });
+                }                
             }
 
             request.pgFilter.PageSize = 20;

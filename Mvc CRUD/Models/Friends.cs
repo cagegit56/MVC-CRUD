@@ -14,6 +14,7 @@ namespace Mvc_CRUD.Models;
         public string FriendLastName { get; set; }
         public string? FriendProfilePicUrl { get; set; } 
         public bool IsDeleted { get; set; } = false;
+        public int NewFriendAlert { get; set; } = 1;
         public string Status { get; set; } = "online";
         public DateTime CreatedOn { get; set; } = DateTime.UtcNow;
     }
